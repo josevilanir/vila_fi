@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import { RADIO_STATIONS } from '@/data/radios'
 
+const MIN_VOLUME = 0
+const MAX_VOLUME = 1
+
 interface RadioState {
   stationId: string
   isPlaying: boolean
@@ -28,5 +31,9 @@ export const useRadioStore = create<RadioState>((set) => ({
     return { stationId: RADIO_STATIONS[prevIndex].id }
   }),
   togglePlay: () => set((s) => ({ isPlaying: !s.isPlaying })),
-  setVolume: (volume) => set({ volume }),
+  setVolume: (volume) => set((state) => (
+    Number.isFinite(volume)
+      ? { volume: Math.min(MAX_VOLUME, Math.max(MIN_VOLUME, volume)) }
+      : state
+  )),
 }))
