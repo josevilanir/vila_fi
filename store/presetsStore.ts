@@ -22,6 +22,7 @@ export const usePresetsStore = create<PresetsState>((set) => ({
     set({ isLoading: true })
     try {
       const res = await fetch('/api/v1/presets')
+      if (!res.ok) return
       const json = await res.json()
       if (!json.error) set({ presets: json.data })
     } finally {
