@@ -1,0 +1,142 @@
+{
+  "schema": "claude-kit.install.v1",
+  "installedAt": "2026-12-06T18:38:56.381Z",
+  "buckets": [
+    "stack/nextjs-react",
+    "stack/node-express-ts",
+    "stack/prisma-postgres"
+  ],
+  "evidence": [
+    {
+      "bucket": "stack/prisma-postgres",
+      "label": "Prisma",
+      "where": "package.json → @prisma/client"
+    },
+    {
+      "bucket": "stack/nextjs-react",
+      "label": "Next.js",
+      "where": "package.json → next"
+    },
+    {
+      "bucket": "stack/prisma-postgres",
+      "label": "PostgreSQL",
+      "where": "package.json → pg"
+    },
+    {
+      "bucket": "stack/prisma-postgres",
+      "label": "Prisma CLI",
+      "where": "package.json → prisma"
+    },
+    {
+      "bucket": "stack/nextjs-react",
+      "label": "React",
+      "where": "package.json → react"
+    },
+    {
+      "bucket": "stack/node-express-ts",
+      "label": "Zod",
+      "where": "package.json → zod"
+    },
+    {
+      "bucket": "stack/node-express-ts",
+      "label": "TypeScript",
+      "where": "package.json → typescript"
+    },
+    {
+      "bucket": "stack/prisma-postgres",
+      "label": "schema.prisma",
+      "where": "prisma/schema.prisma"
+    },
+    {
+      "bucket": "stack/nextjs-react",
+      "label": "next.config.ts",
+      "where": "next.config.ts"
+    },
+    {
+      "bucket": "cross/testing",
+      "label": "framework de teste",
+      "where": "dependências"
+    },
+    {
+      "bucket": "cross/security",
+      "label": "auth/cripto",
+      "where": "dependências"
+    }
+  ],
+  "skills": [
+    "accessibility",
+    "api-connector-builder",
+    "api-design",
+    "backend-patterns",
+    "bun-runtime",
+    "clickhouse-io",
+    "content-hash-cache-pattern",
+    "dashboard-builder",
+    "data-throughput-accelerator",
+    "database-migrations",
+    "error-handling",
+    "frontend-a11y",
+    "frontend-patterns",
+    "frontend-slides",
+    "hexagonal-architecture",
+    "latency-critical-systems",
+    "mcp-server-patterns",
+    "mysql-patterns",
+    "nestjs-patterns",
+    "nextjs-developer",
+    "nextjs-turbopack",
+    "postgres-patterns",
+    "prisma-patterns",
+    "react-patterns",
+    "react-performance",
+    "react-testing",
+    "redis-patterns",
+    "regex-vs-llm-structured-text",
+    "seo",
+    "typescript-pro",
+    "ui-demo",
+    "vite-patterns"
+  ],
+  "agents": [
+    "build-error-resolver",
+    "database-reviewer",
+    "react-build-resolver",
+    "react-reviewer",
+    "typescript-reviewer"
+  ],
+  "rules": [
+    "ecc-common-agents",
+    "ecc-common-code-review",
+    "ecc-common-coding-style",
+    "ecc-common-development-workflow",
+    "ecc-common-git-workflow",
+    "ecc-common-hooks",
+    "ecc-common-patterns",
+    "ecc-common-performance",
+    "ecc-common-resumo",
+    "ecc-common-security",
+    "ecc-common-testing",
+    "ecc-typescript-coding-style",
+    "ecc-typescript-hooks",
+    "ecc-typescript-patterns",
+    "ecc-typescript-security",
+    "ecc-typescript-testing",
+    "vilanir-backend-auth-jwt",
+    "vilanir-backend-external-api",
+    "vilanir-backend-jobs-queues",
+    "vilanir-backend-layers",
+    "vilanir-backend-observability",
+    "vilanir-backend-pillars",
+    "vilanir-backend-sql",
+    "vilanir-ci-workflows",
+    "vilanir-dependencies",
+    "vilanir-frontend-components",
+    "vilanir-prisma-schema",
+    "vilanir-testing",
+    "vilanir-typescript-core",
+    "vilanir-web-a11y",
+    "vilanir-web-app-router",
+    "vilanir-web-react-hooks",
+    "vilanir-web-tailwind"
+  ]
+}
