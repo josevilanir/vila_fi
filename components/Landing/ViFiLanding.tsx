@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react'
 import { LandingNav } from './LandingNav'
 import { HeroSection } from './HeroSection'
 import { FeaturesSection } from './FeaturesSection'
@@ -13,16 +13,46 @@ export type ViewId = 'view-inicio' | 'view-recursos' | 'view-sons' | 'view-plano
 
 export const VIEWS: ViewId[] = ['view-inicio', 'view-recursos', 'view-sons', 'view-planos', 'view-sobre']
 
-export function ViFiLanding() {
-  const [currentView, setCurrentView] = useState<ViewId>('view-inicio')
-  const [incomingView, setIncomingView] = useState<ViewId | null>(null)
-  const [isNight, setIsNight] = useState(false)
-  const [eqOn, setEqOn] = useState(false)
+const NIGHT_STORAGE_KEY = 'vf-night'
+const ENTRY_ANIMATION_MS = 650
 
-  useEffect(() => {
-    if (localStorage.getItem('vf-night') === '1') setIsNight(true)
-    const hash = window.location.hash.replace('#', '') as ViewId
-    if (VIEWS.includes(hash)) setCurrentView(hash)
+const subscribeToNothing = () => () => {}
+
+function readStoredNight() {
+  return localStorage.getItem(NIGHT_STORAGE_KEY) === '1'
+}
+
+function readHashView(): ViewId {
+  const hash = window.location.hash.replace('#', '') as ViewId
+  return VIEWS.includes(hash) ? hash : 'view-inicio'
+}
+
+function readOnce<T>(read: () => T) {
+  let cached: { value: T } | null = null
+  return () => {
+    cached ??= { value: read() }
+    return cached.value
+  }
+}
+
+export function ViFiLanding() {
+  const [readInitialView] = useState(() => readOnce(readHashView))
+  const [readInitialNight] = useState(() => readOnce(readStoredNight))
+  const initialView = useSyncExternalStore<ViewId>(subscribeToNothing, readInitialView, () => 'view-inicio')
+  const initialNight = useSyncExternalStore(subscribeToNothing, readInitialNight, () => false)
+  const [chosenView, setChosenView] = useState<ViewId | null>(null)
+  const [chosenNight, setChosenNight] = useState<boolean | null>(null)
+  const [incomingView, setIncomingView] = useState<ViewId | null>(null)
+  const [eqOn, setEqOn] = useState(false)
+  const currentView = chosenView ?? initialView
+  const isNight = chosenNight ?? initialNight
+
+  const navigateTo = useCallback((viewId: ViewId) => {
+    setIncomingView(viewId)
+    setChosenView(viewId)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    window.history.replaceState(null, '', '#' + viewId)
+    setTimeout(() => setIncomingView(null), ENTRY_ANIMATION_MS)
   }, [])
 
   useEffect(() => {
@@ -33,20 +63,12 @@ export function ViFiLanding() {
     }
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
-  }, [currentView])
-
-  const navigateTo = (viewId: ViewId) => {
-    setIncomingView(viewId)
-    setCurrentView(viewId)
-    window.scrollTo({ top: 0, behavior: 'auto' })
-    window.history.replaceState(null, '', '#' + viewId)
-    setTimeout(() => setIncomingView(null), 650)
-  }
+  }, [currentView, navigateTo])
 
   const toggleNight = () => {
     const next = !isNight
-    setIsNight(next)
-    localStorage.setItem('vf-night', next ? '1' : '0')
+    setChosenNight(next)
+    localStorage.setItem(NIGHT_STORAGE_KEY, next ? '1' : '0')
   }
 
   const idx = VIEWS.indexOf(currentView)

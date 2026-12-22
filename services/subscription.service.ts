@@ -1,14 +1,19 @@
 import { prisma } from '@/lib/prisma'
 import { getStripe } from '@/lib/stripe'
-import { isPremium } from '@/lib/planFeatures'
+import { isPremium, PREMIUM_STATUSES } from '@/lib/planFeatures'
 import { AppError } from '@/lib/errors'
 import { SafeSubscription } from '@/lib/types'
 import type { Subscription } from '@prisma/client'
+import type Stripe from 'stripe'
 
 export { AppError as SubscriptionError }
 
-// Statuses that retain premium access while payment resolves
-const PREMIUM_STATUSES = new Set(['active', 'trialing', 'past_due'])
+const STRIPE_LIST_TIMEOUT_MS = 10_000
+const STRIPE_LIST_LIMIT = 100
+const OPEN_SUBSCRIPTION_STATUSES: readonly string[] = ['active', 'trialing', 'past_due', 'unpaid', 'paused']
+const STRIPE_RESOURCE_MISSING = 'resource_missing'
+const SYNC_TRANSACTION_TIMEOUT_MS = 20_000
+const SYNC_TRANSACTION_MAX_WAIT_MS = 5_000
 
 export function toSafeSubscription(sub: Subscription): SafeSubscription {
   return {
@@ -48,52 +53,75 @@ export async function getUserPlan(userId: string): Promise<'free' | 'premium'> {
   return isPremium(sub) ? 'premium' : 'free'
 }
 
-export async function activateSubscription(
-  stripeCustomerId: string,
-  subscriptionId: string,
-  priceId: string,
-  periodEnd: Date,
-): Promise<void> {
-  await prisma.subscription.update({
-    where: { stripeCustomerId },
-    data: {
-      stripeSubscriptionId: subscriptionId,
-      stripePriceId: priceId,
-      stripeCurrentPeriodEnd: periodEnd,
-      status: 'active',
-      plan: 'premium',
-    },
-  })
+function pickCurrentSubscription(
+  subscriptions: Stripe.Subscription[],
+): Stripe.Subscription | undefined {
+  const rank = ({ status }: Stripe.Subscription) => {
+    const index = PREMIUM_STATUSES.indexOf(status)
+    return index === -1 ? PREMIUM_STATUSES.length : index
+  }
+  return [...subscriptions].sort((a, b) => rank(a) - rank(b) || b.created - a.created)[0]
 }
 
-export async function renewSubscription(stripeSubscriptionId: string, periodEnd: Date): Promise<void> {
-  const result = await prisma.subscription.updateMany({
-    where: { stripeSubscriptionId },
-    data: { stripeCurrentPeriodEnd: periodEnd, status: 'active' },
-  })
-  // If checkout.session.completed hasn't fired yet, record won't exist.
-  // Throw so Stripe retries after it does.
-  if (result.count === 0) {
-    throw new AppError('SUBSCRIPTION_NOT_FOUND', 'Subscription not found; will be retried', 404)
+function toSubscriptionData(subscription: Stripe.Subscription | undefined) {
+  if (!subscription) {
+    return {
+      stripeSubscriptionId: null,
+      stripePriceId: null,
+      stripeCurrentPeriodEnd: null,
+      status: 'inactive',
+      plan: 'free',
+    }
+  }
+
+  const item = subscription.items.data[0]
+  return {
+    stripeSubscriptionId: subscription.id,
+    stripePriceId: item.price.id,
+    stripeCurrentPeriodEnd: new Date(item.current_period_end * 1000),
+    status: subscription.status,
+    plan: PREMIUM_STATUSES.includes(subscription.status) ? 'premium' : 'free',
   }
 }
 
-export async function cancelSubscription(stripeSubscriptionId: string): Promise<void> {
-  await prisma.subscription.update({
-    where: { stripeSubscriptionId },
-    data: { status: 'canceled', plan: 'free', stripeCurrentPeriodEnd: null },
-  })
+async function listStripeSubscriptions(stripeCustomerId: string): Promise<Stripe.Subscription[]> {
+  try {
+    const { data } = await getStripe().subscriptions.list(
+      { customer: stripeCustomerId, status: 'all', limit: STRIPE_LIST_LIMIT },
+      { timeout: STRIPE_LIST_TIMEOUT_MS, maxNetworkRetries: 0 },
+    )
+    return data
+  } catch (e: unknown) {
+    const stripeError = e as { code?: string }
+    if (stripeError?.code !== STRIPE_RESOURCE_MISSING) throw e
+    console.warn('[subscription] the Stripe customer no longer exists; treating as no subscription')
+    return []
+  }
 }
 
-export async function updateSubscriptionStatus(
-  stripeSubscriptionId: string,
-  status: string,
-): Promise<void> {
-  // trialing and past_due retain premium while payment resolves;
-  // only canceled/unpaid/incomplete_expired revoke access immediately.
-  const plan = PREMIUM_STATUSES.has(status) ? 'premium' : 'free'
-  await prisma.subscription.update({
-    where: { stripeSubscriptionId },
-    data: { status, plan },
-  })
+export async function hasOpenSubscription(stripeCustomerId: string): Promise<boolean> {
+  const subscriptions = await listStripeSubscriptions(stripeCustomerId)
+  return subscriptions.some(({ status }) => OPEN_SUBSCRIPTION_STATUSES.includes(status))
+}
+
+export async function syncSubscription(stripeCustomerId: string): Promise<void> {
+  await prisma.$transaction(
+    async (tx) => {
+      const rows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "Subscription" WHERE "stripeCustomerId" = ${stripeCustomerId} FOR UPDATE
+      `
+      if (rows.length === 0) {
+        console.warn('[subscription] sync skipped: no local record for the Stripe customer')
+        return
+      }
+
+      const subscriptions = await listStripeSubscriptions(stripeCustomerId)
+
+      await tx.subscription.update({
+        where: { stripeCustomerId },
+        data: toSubscriptionData(pickCurrentSubscription(subscriptions)),
+      })
+    },
+    { timeout: SYNC_TRANSACTION_TIMEOUT_MS, maxWait: SYNC_TRANSACTION_MAX_WAIT_MS },
+  )
 }

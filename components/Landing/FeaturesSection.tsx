@@ -3,7 +3,7 @@ export function FeaturesSection() {
     <>
       <div className="lp-sec-head">
         <div>
-          <div className="lp-kicker">// O que tem dentro</div>
+          <div className="lp-kicker">{'// O que tem dentro'}</div>
           <h2>Recursos</h2>
         </div>
         <p>Cada camada do ambiente é independente e reativa. Combine como quiser — o cenário se adapta sozinho.</p>

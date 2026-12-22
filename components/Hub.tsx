@@ -13,6 +13,8 @@ import { UserMenu } from '@/components/Auth/UserMenu'
 import { PresetsPanel } from '@/components/Presets/PresetsPanel'
 import { BottomNavigation, type MobileTab } from '@/components/BottomNavigation/BottomNavigation'
 import { ThemeSwitch } from '@/components/ThemeSwitch/ThemeSwitch'
+import { CheckoutNotice } from '@/components/Upgrade/CheckoutNotice'
+import { useCheckoutReturn } from '@/hooks/useCheckoutReturn'
 import { useEnvironmentSync } from '@/hooks/useEnvironmentSync'
 import { useAuth } from '@/hooks/useAuth'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -28,6 +30,7 @@ export default function Hub() {
   const { currentScene, setScene } = useSceneStore()
 
   useEnvironmentSync()
+  const checkoutReturn = useCheckoutReturn()
 
   useEffect(() => {
     restoreSession()
@@ -39,9 +42,11 @@ export default function Hub() {
 
       <div className="absolute inset-0 bg-black/30 pointer-events-none" />
 
+      <CheckoutNotice status={checkoutReturn.status} onDismiss={checkoutReturn.dismiss} />
+
       {/* Header */}
       <motion.header
-        className="relative z-10 px-4 sm:px-8 pt-4 sm:pt-6 flex items-start justify-between"
+        className="pointer-events-none relative z-30 px-4 sm:px-8 pt-4 sm:pt-6 flex items-start justify-between"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
@@ -53,7 +58,7 @@ export default function Hub() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 mt-1">
+        <div className="pointer-events-auto flex items-center gap-2 mt-1">
           <div className="scale-75 sm:scale-100 origin-center">
               <ThemeSwitch />
             </div>

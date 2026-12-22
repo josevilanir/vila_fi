@@ -10,7 +10,10 @@ function mockMatchMedia(matches: boolean) {
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
     // helper to simulate media query change
-    _trigger: (m: boolean) => listeners.forEach((fn) => fn({ matches: m })),
+    _trigger: (m: boolean) => {
+      mq.matches = m
+      listeners.forEach((fn) => fn({ matches: m }))
+    },
   }
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(mq))
   return mq
@@ -31,6 +34,13 @@ describe('useIsMobile', () => {
     mockMatchMedia(true)
     const { result } = renderHook(() => useIsMobile())
     expect(result.current).toBe(true)
+  })
+
+  it('already reports the mobile width on the first client render', () => {
+    mockMatchMedia(true)
+    const renderedValues: boolean[] = []
+    renderHook(() => renderedValues.push(useIsMobile()))
+    expect(renderedValues).toEqual([true])
   })
 
   it('updates when the media query fires a change event', async () => {
