@@ -68,6 +68,45 @@ describe('authStore', () => {
       expect(useAuthStore.getState().user).not.toBeNull()
     })
 
+    it('gives up on a request that never answers', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+      vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => init.signal?.throwIfAborted()))
+
+      await useAuthStore.getState().restoreSession()
+
+      expect(timeout).toHaveBeenCalledWith(10_000)
+      expect(useAuthStore.getState().user).toBeNull()
+    })
+
+    it('ignores an older answer that arrives after a newer one', async () => {
+      const answers: ((res: unknown) => void)[] = []
+      vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => answers.push(resolve))))
+      const reply = (plan: string) => ({ json: async () => ({ data: { ...mockUser, subscription: { plan } }, error: null }) })
+
+      const older = useAuthStore.getState().restoreSession()
+      const newer = useAuthStore.getState().restoreSession()
+      answers[1](reply('premium'))
+      await newer
+      answers[0](reply('free'))
+      await older
+
+      expect(useAuthStore.getState().subscription?.plan).toBe('premium')
+    })
+
+    it('stays signed out when an answer arrives after the logout', async () => {
+      let answer: (res: unknown) => void = () => {}
+      vi.stubGlobal('fetch', vi.fn((path: string) =>
+        path.endsWith('/me') ? new Promise((resolve) => { answer = resolve }) : Promise.resolve({}),
+      ))
+
+      const pending = useAuthStore.getState().restoreSession()
+      await useAuthStore.getState().logout()
+      answer({ json: async () => ({ data: { ...mockUser, subscription: null }, error: null }) })
+      await pending
+
+      expect(useAuthStore.getState().user).toBeNull()
+    })
+
     it('leaves user null when the server returns an auth error', async () => {
       vi.stubGlobal('fetch', mockFetch({ data: null, error: { code: 'UNAUTHORIZED', message: 'Não autorizado' } }))
       await useAuthStore.getState().restoreSession()

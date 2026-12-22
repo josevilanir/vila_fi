@@ -38,8 +38,8 @@ export const POST = withAuth(async (req: NextRequest, user) => {
     mode: 'subscription',
     payment_method_types: ['card'],
     line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${env.NEXT_PUBLIC_APP_URL}/?checkout=success`,
-    cancel_url: `${env.NEXT_PUBLIC_APP_URL}/?checkout=canceled`,
+    success_url: `${env.NEXT_PUBLIC_APP_URL}/app?checkout=success`,
+    cancel_url: `${env.NEXT_PUBLIC_APP_URL}/app?checkout=canceled`,
     metadata: { userId: user.userId },
   })
 

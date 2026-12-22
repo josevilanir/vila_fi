@@ -11,6 +11,11 @@ interface AuthState {
   restoreSession: () => Promise<void>
 }
 
+const SESSION_TIMEOUT_MS = 10_000
+
+let lastSessionRequest = 0
+let lastAppliedSession = 0
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   subscription: null,
@@ -50,14 +55,18 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     await fetch('/api/v1/auth/logout', { method: 'POST' })
+    lastAppliedSession = ++lastSessionRequest
     set({ user: null, subscription: null })
   },
 
   restoreSession: async () => {
+    const request = ++lastSessionRequest
     try {
-      const res = await fetch('/api/v1/auth/me')
+      const res = await fetch('/api/v1/auth/me', { signal: AbortSignal.timeout(SESSION_TIMEOUT_MS) })
       const json = await res.json()
+      if (request < lastAppliedSession) return
       if (json.error) return
+      lastAppliedSession = request
       const { subscription, ...user } = json.data
       set({ user, subscription: subscription ?? null })
     } catch {

@@ -79,6 +79,17 @@ describe('POST /api/v1/stripe/create-checkout', () => {
     )
   })
 
+  it('sends the person back to the app after paying or giving up', async () => {
+    await checkout({ plan: 'monthly' })
+
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success_url: 'http://localhost:3000/app?checkout=success',
+        cancel_url: 'http://localhost:3000/app?checkout=canceled',
+      }),
+    )
+  })
+
   it('creates the Stripe customer with the e-mail stored for the user', async () => {
     prismaMock.subscription.findUnique.mockResolvedValue(null)
     stripeMock.customers.create.mockResolvedValue({ id: 'cus_new' })
