@@ -21,3 +21,17 @@
 **Mistake**: Deixar o servidor de desenvolvimento rodando com cache corrompido/desatualizado na pasta `.next`, o que fez com que o compilador ignorasse e omitisse silenciosamente as novas regras de CSS do `globals.css` mesmo após instalar a dependência e rodar o build com sucesso.
 **Root Cause**: O Next.js com Turbopack realiza cache agressivo e falhou em reprocessar as alterações e regras personalizadas da folha de estilos global após se recuperar de uma falha de compilação causada por pacotes ausentes.
 **Rule**: Se classes ou regras de CSS personalizadas forem ignoradas/omitidas pelo navegador após a correção de erros de compilação ou instalação de novos pacotes npm, sempre remova o diretório `.next` antes de reiniciar o servidor de desenvolvimento para garantir uma compilação limpa do zero.
+
+## [2026-12-22] — Marcar trabalho como feito só depois de fazer
+
+**Context**: Correção das falhas de pagamento (webhook do Stripe).
+**Mistake**: A rota gravava o evento como processado antes de processar. Se falhava no meio, a nova entrega era descartada e quem pagou ficava sem Premium.
+**Root Cause**: A idempotência foi tratada como "gravar o id primeiro", sem pensar no caminho em que o processamento falha.
+**Rule**: Em webhook, fila ou job, registrar a conclusão só depois do efeito gravado, e testar "falha, depois nova entrega" com o mesmo armazenamento. Se o evento pode chegar fora de ordem, ler o estado atual na origem em vez de confiar no payload.
+
+## [2026-12-22] — Conferir aviso sobreposto na tela, não só no teste
+
+**Context**: Aviso de retorno do pagamento no Hub.
+**Mistake**: Os testes e os gates passaram com o botão da chuva por cima do texto do aviso.
+**Root Cause**: O jsdom não calcula layout, e a camada de hotspots tem o mesmo `z-10` e vem depois no DOM.
+**Rule**: Elemento novo sobre a cena do Hub exige screenshot em desktop e celular antes do commit, com o `z-index` comparado ao dos hotspots, header e painéis.
