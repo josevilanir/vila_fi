@@ -4,6 +4,7 @@ Diário em que cada atividade registrada faz a vila crescer; rádio, sons, cenas
 e timer são o clima. Hoje o código tem só o ambiente (rádio, sons, vídeo,
 Pomodoro), presets, conta e assinatura; diário e vila ainda não existem.
 Proposta de 2027: https://claude.ai/artifact/VpTXz3A5Gtqj65ApY3o1t9
+O que falta fazer, por fase: `pendencias.md`. Marque ali o que for entregue.
 
 Next.js 16 (App Router) + React 19, Tailwind v4, Zustand, Prisma 7 +
 PostgreSQL, Stripe, Howler, Vitest e Playwright. Deploy na Vercel.
