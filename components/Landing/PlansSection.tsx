@@ -3,7 +3,7 @@ export function PlansSection() {
     <>
       <div className="lp-sec-head">
         <div>
-          <div className="lp-kicker">// Comece de graça</div>
+          <div className="lp-kicker">{'// Comece de graça'}</div>
           <h2>Planos</h2>
         </div>
         <p>Todos os sons e rádios liberados no plano grátis. O Premium libera presets ilimitados e cenas exclusivas.</p>

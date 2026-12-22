@@ -8,7 +8,7 @@ export function SoundsSection() {
     <>
       <div className="lp-sec-head">
         <div>
-          <div className="lp-kicker">// 10 sons atmosféricos · licença CC</div>
+          <div className="lp-kicker">{'// 10 sons atmosféricos · licença CC'}</div>
           <h2>Sons ambientes</h2>
         </div>
         <p>Volume individual ajustável em cada um. Servidos via proxy server-side com retry e backoff — seu IP nunca toca o Freesound.</p>

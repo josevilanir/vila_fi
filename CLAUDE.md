@@ -71,8 +71,6 @@ Stripe/Pix, PWA e LGPD não têm skill na biblioteca: usar a doc oficial.
 ## Antes de dizer "pronto"
 
 Os passos do `ci.yml` passando: `npm run lint`, `npm test` e `npm run build`.
-O lint tem 9 erros antigos (landing e `useIsMobile`, 2026-12-22): não
-acrescentar nenhum e tirar esta linha quando zerar.
 Mudou bloqueio, plano ou permissão: conferir contra a API com `curl`, não só
 pela tela.
 

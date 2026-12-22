@@ -3,7 +3,7 @@ export function AboutSection() {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
       <div className="lp-sec-head">
         <div>
-          <div className="lp-kicker">// Por trás do projeto</div>
+          <div className="lp-kicker">{'// Por trás do projeto'}</div>
           <h2>Sobre</h2>
         </div>
         <p style={{ width: '100%', maxWidth: 'none', fontSize: '18px', color: 'var(--ink)', textAlign: 'center', marginTop: '16px' }}>
@@ -25,7 +25,7 @@ export function AboutSection() {
           <h4>Olá, sou o José!</h4>
           <p>
             Desenvolvedor apaixonado por criar experiências na web e interfaces interativas. 
-            Criei o Vila Fi com o objetivo de ajudar as pessoas a entrarem em estado de "deep work" e manterem o foco 
+            Criei o Vila Fi com o objetivo de ajudar as pessoas a entrarem em estado de &quot;deep work&quot; e manterem o foco 
             no que realmente importa, unindo tecnologia, design imersivo e música ambiente em um só lugar.
           </p>
         </div>
