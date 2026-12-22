@@ -126,8 +126,8 @@ As transições entre cenas usam crossfade para evitar flashes pretos.
 npm install
 
 # 2. Configurar variáveis de ambiente
-cp .env.example .env
-# Preencha as variáveis listadas abaixo
+cp .env.local.example .env.local
+# Preencha as variáveis listadas abaixo (o Next.js e o CLI do Prisma leem .env.local)
 
 # 3. Rodar as migrations e gerar o client
 npx prisma migrate dev
@@ -154,11 +154,27 @@ FREESOUND_API_KEY=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_ID_MONTHLY=
-STRIPE_PRICE_ID_ANNUAL=
 
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
+
+`STRIPE_PRICE_ID_MONTHLY` é o ID (`price_...`) do preço mensal do Premium. Sem ele o restante da aplicação funciona, mas o checkout responde erro 500.
+
+### Configuração do Stripe
+
+Crie um webhook apontando para `<URL da app>/api/v1/stripe/webhook`, copie o segredo para `STRIPE_WEBHOOK_SECRET` e inscreva estes eventos:
+
+- `checkout.session.completed`
+- `invoice.payment_succeeded`
+- `invoice.payment_failed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+No painel, na configuração de cobrança de assinaturas, defina o que acontece ao fim das tentativas de cobrança: **cancelar a assinatura** ou **marcá-la como `unpaid`**. O Premium continua ativo enquanto a assinatura está `past_due`; sem essa configuração, o Premium em atraso não termina.
+
+O portal do cliente também precisa estar ativado no painel: é por ele que quem já é assinante gerencia e regulariza o pagamento.
 
 ---
 

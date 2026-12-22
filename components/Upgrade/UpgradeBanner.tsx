@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
+import { useCheckout } from '@/hooks/useCheckout'
 
 interface Props {
   onClose?: () => void
@@ -9,28 +9,7 @@ interface Props {
 
 export function UpgradeBanner({ onClose }: Props) {
   const user = useAuthStore((s) => s.user)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const priceId = process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY ?? ''
-
-  async function handleUpgrade() {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch('/api/v1/stripe/create-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priceId }),
-      })
-      const json = await res.json()
-      if (json.error) throw new Error(json.error.message)
-      window.location.href = json.data.checkoutUrl
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao iniciar checkout')
-      setLoading(false)
-    }
-  }
+  const { loading, error, startCheckout } = useCheckout()
 
   return (
     <div className="rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/15 border border-violet-400/30 p-4">
@@ -47,9 +26,9 @@ export function UpgradeBanner({ onClose }: Props) {
               </li>
             ))}
           </ul>
-          {error && <p className="text-xs text-red-400 mb-2">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-400 mb-2">{error}</p>}
           <button
-            onClick={handleUpgrade}
+            onClick={startCheckout}
             disabled={loading || !user}
             className="w-full rounded-lg bg-violet-500 hover:bg-violet-400 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium py-2 transition-colors"
           >

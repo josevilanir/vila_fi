@@ -10,6 +10,7 @@ export { AppError as SubscriptionError }
 
 const STRIPE_LIST_TIMEOUT_MS = 10_000
 const STRIPE_LIST_LIMIT = 100
+const OPEN_SUBSCRIPTION_STATUSES: readonly string[] = ['active', 'trialing', 'past_due', 'unpaid', 'paused']
 const STRIPE_RESOURCE_MISSING = 'resource_missing'
 const SYNC_TRANSACTION_TIMEOUT_MS = 20_000
 const SYNC_TRANSACTION_MAX_WAIT_MS = 5_000
@@ -96,6 +97,11 @@ async function listStripeSubscriptions(stripeCustomerId: string): Promise<Stripe
     console.warn('[subscription] the Stripe customer no longer exists; treating as no subscription')
     return []
   }
+}
+
+export async function hasOpenSubscription(stripeCustomerId: string): Promise<boolean> {
+  const subscriptions = await listStripeSubscriptions(stripeCustomerId)
+  return subscriptions.some(({ status }) => OPEN_SUBSCRIPTION_STATUSES.includes(status))
 }
 
 export async function syncSubscription(stripeCustomerId: string): Promise<void> {

@@ -14,7 +14,7 @@ const stripeMock = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }))
 vi.mock('@/lib/stripe', () => ({ getStripe: () => stripeMock }))
 
-import { syncSubscription } from './subscription.service'
+import { hasOpenSubscription, syncSubscription } from './subscription.service'
 
 const CUSTOMER_ID = 'cus_1'
 const PERIOD_END = 1_900_000_000
@@ -179,5 +179,25 @@ describe('syncSubscription', () => {
     expect(txMock.subscription.update).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0].join(' ')).not.toContain(CUSTOMER_ID)
+  })
+})
+
+describe('hasOpenSubscription', () => {
+  it.each(['active', 'trialing', 'past_due', 'unpaid'])('is true for %s', async (status) => {
+    stripeHas(stripeSubscription('sub_old', 'canceled'), stripeSubscription('sub_1', status))
+
+    await expect(hasOpenSubscription(CUSTOMER_ID)).resolves.toBe(true)
+  })
+
+  it.each(['canceled', 'incomplete', 'incomplete_expired'])('is false for %s', async (status) => {
+    stripeHas(stripeSubscription('sub_1', status))
+
+    await expect(hasOpenSubscription(CUSTOMER_ID)).resolves.toBe(false)
+  })
+
+  it('rejects when Stripe fails, so no second checkout is opened blindly', async () => {
+    stripeMock.subscriptions.list.mockRejectedValue(new Error('Request timed out'))
+
+    await expect(hasOpenSubscription(CUSTOMER_ID)).rejects.toThrow('Request timed out')
   })
 })

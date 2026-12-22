@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useAuth } from '@/hooks/useAuth'
+import { useCheckout } from '@/hooks/useCheckout'
 import { isPremium } from '@/lib/planFeatures'
 
 interface Props {
@@ -13,7 +14,7 @@ export function UserMenu({ onPresetsClick }: Props) {
   const { user, subscription, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const [portalLoading, setPortalLoading] = useState(false)
-  const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const { loading: checkoutLoading, error: checkoutError, startCheckout } = useCheckout()
   const ref = useRef<HTMLDivElement>(null)
   const premium = isPremium(subscription)
 
@@ -24,23 +25,6 @@ export function UserMenu({ onPresetsClick }: Props) {
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
-
-  async function handleCheckout() {
-    setCheckoutLoading(true)
-    setOpen(false)
-    try {
-      const priceId = process.env.NEXT_PUBLIC_STRIPE_PRICE_MONTHLY ?? ''
-      const res = await fetch('/api/v1/stripe/create-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priceId }),
-      })
-      const json = await res.json()
-      if (json.data?.checkoutUrl) window.location.href = json.data.checkoutUrl
-    } finally {
-      setCheckoutLoading(false)
-    }
-  }
 
   async function handlePortal() {
     setPortalLoading(true)
@@ -110,7 +94,7 @@ export function UserMenu({ onPresetsClick }: Props) {
               </button>
             ) : (
               <button
-                onClick={handleCheckout}
+                onClick={startCheckout}
                 disabled={checkoutLoading}
                 className="w-full text-left px-4 py-2.5 text-sm text-violet-300/80 hover:text-violet-200 hover:bg-white/5 transition-colors flex items-center gap-2 disabled:opacity-50"
               >
@@ -119,6 +103,9 @@ export function UserMenu({ onPresetsClick }: Props) {
                 </svg>
                 {checkoutLoading ? 'Redirecionando…' : '✨ Assinar Premium'}
               </button>
+            )}
+            {checkoutError && (
+              <p role="alert" className="px-4 pb-2 text-xs text-red-400">{checkoutError}</p>
             )}
 
             <div className="border-t border-white/5 my-1" />
