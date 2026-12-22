@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
-import { prisma } from '@/lib/prisma'
 import { env } from '@/lib/env'
 import {
   activateSubscription,
@@ -9,6 +8,7 @@ import {
   cancelSubscription,
   updateSubscriptionStatus,
 } from '@/services/subscription.service'
+import { isEventProcessed, recordProcessedEvent } from '@/services/stripe-event.service'
 
 function getPeriodEnd(subscription: Stripe.Subscription): Date {
   const item = subscription.items.data[0]
@@ -31,19 +31,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
-  // Idempotency: deduplicate by event.id (Stripe delivers at-least-once)
   try {
-    await prisma.stripeEvent.create({ data: { id: event.id, type: event.type } })
-  } catch (e: unknown) {
-    const prismaError = e as { code?: string }
-    if (prismaError?.code === 'P2002') {
-      // Already processed — return 200 so Stripe stops retrying
+    if (await isEventProcessed(event.id)) {
       return NextResponse.json({ received: true })
     }
-    throw e
-  }
 
-  try {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session
@@ -92,6 +84,8 @@ export async function POST(req: NextRequest) {
       default:
         break
     }
+
+    await recordProcessedEvent(event.id, event.type)
   } catch (e) {
     console.error(`[webhook] error processing ${event.type}`, e)
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 })
