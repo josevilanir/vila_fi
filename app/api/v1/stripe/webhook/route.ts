@@ -2,17 +2,28 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { getStripe } from '@/lib/stripe'
 import { env } from '@/lib/env'
-import {
-  activateSubscription,
-  renewSubscription,
-  cancelSubscription,
-  updateSubscriptionStatus,
-} from '@/services/subscription.service'
+import { syncSubscription } from '@/services/subscription.service'
 import { isEventProcessed, recordProcessedEvent } from '@/services/stripe-event.service'
 
-function getPeriodEnd(subscription: Stripe.Subscription): Date {
-  const item = subscription.items.data[0]
-  return new Date(item.current_period_end * 1000)
+type CustomerReference = string | { id: string } | null
+
+function getCustomerIdToSync(event: Stripe.Event): string | null {
+  switch (event.type) {
+    case 'checkout.session.completed':
+      return event.data.object.mode === 'subscription' ? toCustomerId(event.data.object.customer) : null
+    case 'invoice.payment_succeeded':
+    case 'invoice.payment_failed':
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return toCustomerId(event.data.object.customer)
+    default:
+      return null
+  }
+}
+
+function toCustomerId(customer: CustomerReference): string | null {
+  return typeof customer === 'string' ? customer : (customer?.id ?? null)
 }
 
 export async function POST(req: NextRequest) {
@@ -36,54 +47,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true })
     }
 
-    switch (event.type) {
-      case 'checkout.session.completed': {
-        const session = event.data.object as Stripe.Checkout.Session
-        if (session.mode !== 'subscription' || !session.subscription) break
-
-        const subscription = await getStripe().subscriptions.retrieve(session.subscription as string, {
-          expand: ['items'],
-        })
-        const item = subscription.items.data[0]
-        await activateSubscription(
-          session.customer as string,
-          subscription.id,
-          item.price.id,
-          getPeriodEnd(subscription),
-        )
-        break
-      }
-
-      case 'invoice.payment_succeeded': {
-        const invoice = event.data.object as Stripe.Invoice
-        const subId =
-          invoice.parent?.subscription_details?.subscription != null
-            ? typeof invoice.parent.subscription_details.subscription === 'string'
-              ? invoice.parent.subscription_details.subscription
-              : invoice.parent.subscription_details.subscription.id
-            : null
-        if (!subId) break
-
-        const subscription = await getStripe().subscriptions.retrieve(subId, { expand: ['items'] })
-        await renewSubscription(subscription.id, getPeriodEnd(subscription))
-        break
-      }
-
-      case 'customer.subscription.deleted': {
-        const subscription = event.data.object as Stripe.Subscription
-        await cancelSubscription(subscription.id)
-        break
-      }
-
-      case 'customer.subscription.updated': {
-        const subscription = event.data.object as Stripe.Subscription
-        await updateSubscriptionStatus(subscription.id, subscription.status)
-        break
-      }
-
-      default:
-        break
-    }
+    const customerId = getCustomerIdToSync(event)
+    if (customerId) await syncSubscription(customerId)
 
     await recordProcessedEvent(event.id, event.type)
   } catch (e) {

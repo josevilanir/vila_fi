@@ -1,5 +1,7 @@
 export const FREE_PRESET_LIMIT = 2
 
+export const PREMIUM_STATUSES: readonly string[] = ['active', 'trialing', 'past_due']
+
 interface SubscriptionLike {
   plan: string
   status: string
@@ -9,7 +11,8 @@ interface SubscriptionLike {
 export function isPremium(subscription: SubscriptionLike | null | undefined): boolean {
   if (!subscription) return false
   if (subscription.plan !== 'premium') return false
-  if (subscription.status !== 'active') return false
+  if (!PREMIUM_STATUSES.includes(subscription.status)) return false
+  if (subscription.status === 'past_due') return true
   if (!subscription.stripeCurrentPeriodEnd) return false
   return new Date(subscription.stripeCurrentPeriodEnd) > new Date()
 }

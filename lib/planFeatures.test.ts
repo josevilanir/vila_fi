@@ -27,16 +27,28 @@ describe('isPremium', () => {
     expect(isPremium(sub({ plan: 'free' }))).toBe(false)
   })
 
-  it('returns false when the status is not active', () => {
-    expect(isPremium(sub({ status: 'canceled' }))).toBe(false)
+  it('returns true for a trialing subscription within the period', () => {
+    expect(isPremium(sub({ status: 'trialing' }))).toBe(true)
   })
 
-  it('returns false when the period end date is in the past', () => {
-    expect(isPremium(sub({ stripeCurrentPeriodEnd: new Date(Date.now() - 1000) }))).toBe(false)
+  it.each([new Date(Date.now() + 86_400_000), new Date(Date.now() - 1000), null])(
+    'returns true for past_due with period end %s',
+    (stripeCurrentPeriodEnd) => {
+      expect(isPremium(sub({ status: 'past_due', stripeCurrentPeriodEnd }))).toBe(true)
+    },
+  )
+
+  it('returns false for past_due on the free plan', () => {
+    expect(isPremium(sub({ plan: 'free', status: 'past_due' }))).toBe(false)
   })
 
-  it('returns false when stripeCurrentPeriodEnd is null', () => {
-    expect(isPremium(sub({ stripeCurrentPeriodEnd: null }))).toBe(false)
+  it.each(['canceled', 'unpaid', 'inactive'])('returns false when the status is %s', (status) => {
+    expect(isPremium(sub({ status }))).toBe(false)
+  })
+
+  it.each(['active', 'trialing'])('returns false when an %s period is over or unknown', (status) => {
+    expect(isPremium(sub({ status, stripeCurrentPeriodEnd: new Date(Date.now() - 1000) }))).toBe(false)
+    expect(isPremium(sub({ status, stripeCurrentPeriodEnd: null }))).toBe(false)
   })
 
   it('accepts an ISO string for the period end', () => {
